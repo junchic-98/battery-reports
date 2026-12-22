@@ -163,6 +163,7 @@
         <span class="pill"><strong>{{ total }}</strong>&nbsp;papers</span>
         <span class="pill"><strong>{{ journal_counts|length }}</strong>&nbsp;journals</span>
       </div>
+      {% if failed %}<p style="margin-top: .8rem; font-size: .85rem; color: #b45309;">Could not be fetched today: {{ failed|join(", ") }}</p>{% endif %}
     </div>
     <div class="search-container" style="flex: 1; min-width: 280px; max-width: 400px; position: relative; margin-top: 0.5rem;">
       <input type="text" id="globalSearch" placeholder="Search all historical reports..." style="width: 100%; padding: 0.8rem 1.2rem; border-radius: 20px; border: 1px solid var(--border); font-family: inherit; font-size: 0.9rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.02);" oninput="debounceSearch(this.value)" />

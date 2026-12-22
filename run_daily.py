@@ -13,7 +13,7 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() not in ("utf-8", "utf8"):
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
     sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
 
-import json, logging, math, os, re, time, webbrowser
+import html, json, logging, math, os, re, threading, time, webbrowser
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timedelta, timezone
@@ -65,6 +65,7 @@ class Paper:
     abstract:  Optional[str]          = None
     published: Optional[datetime]     = None
     score:     float                  = 0.0
+    target_affiliation: bool          = False
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # FETCH
@@ -96,14 +97,57 @@ def _extract_authors(entry) -> list[str]:
         if single: names = [single]
     return names
 
-def _extract_abstract(entry) -> Optional[str]:
+def _join_formulas(s: str) -> str:
+    """Crossref puts spaces inside formulas: "Li <sub>6</sub> PS <sub>5</sub> Cl" -> "Li<sub>6</sub>PS<sub>5</sub>Cl"."""
+    s = re.sub(r"\s+(<su[bp]>)\s*|\s*(</su[bp]>)", r"\1\2", s or "")
+    return re.sub(r"(</su[bp]>)\s+(?=[A-Z][A-Za-z]{0,3}<su[bp]>|(?:Cl|Br|I|O|S|F)\b)", r"\1", s)
+
+def _strip_tags(s: str) -> str:
+    s = re.sub(r"</?(?:\w+:)?(?:sub|sup|i|em|b|italic|bold)\b[^>]*>", "", s or "")   # inside a word: CO<sub>2</sub>
+    return " ".join(re.sub(r"<[^>]+>", " ", s).split())
+
+def _safe_text(s: str) -> str:
+    """Plain text that is safe to print with `| safe` (entities are normalised, not doubled)."""
+    return html.escape(html.unescape(s), quote=False)
+
+def _clean_title(s: str) -> str:
+    """Keep only formatting tags (Li<sub>2</sub>S); drop every other tag, attribute and line break."""
+    parts = re.split(r"(</?(?:sub|sup|i|em|b)\s*>)", re.sub(r"<(/?)(sub|sup|i|em|b)\b[^>]*>", r"<\1\2>", s or ""))
+    text = "".join(p if i % 2 else _safe_text(re.sub(r"</?[a-zA-Z][^>]*>", "", p)) for i, p in enumerate(parts))
+    return " ".join(text.split())
+
+# Text that publishers put in the summary field although it is not an abstract
+_NOT_ABSTRACT = re.compile(
+    r"^(?:Volume \S+, (?:Issue|Page)\b.*|(?:Early ?View|Ahead of Print|Accepted Article|Just Accepted)\.?|Publication date:.*)$",
+    re.IGNORECASE | re.DOTALL)
+
+def _extract_abstract(entry, journal: str = "") -> Optional[str]:
+    """Longest real abstract in the entry. Wiley puts only 'EarlyView.' in summary and the abstract in content."""
+    best = ""
     for attr in ("summary", "content"):
         val = getattr(entry, attr, None)
         if val is None: continue
         if isinstance(val, list): val = " ".join(v.get("value","") for v in val)
-        text = " ".join(re.sub(r"<[^>]+>", " ", str(val)).split())
-        if text: return text
-    return None
+        text = _strip_tags(str(val))
+        if journal:
+            text = re.sub(rf"(?i)^{re.escape(journal)}\b[,\-\.\s]*", "", text)
+        # Wiley: "<graphical abstract text> ABSTRACT <abstract>"
+        head, marker, tail = text.partition("ABSTRACT ")
+        if marker and len(tail) > 100: text = tail
+        text = re.sub(r"^Published online: .*?; ?doi:\S+\s*", "", text)   # Nature
+        if _NOT_ABSTRACT.match(text) or text == _strip_tags(getattr(entry, "title", "")): continue
+        if len(text) > len(best): best = text
+    return _safe_text(best) if best else None
+
+def _elsevier_meta(entry) -> tuple[list[str], Optional[datetime]]:
+    """ScienceDirect feeds have no author or date fields; both are inside the summary text."""
+    text = _strip_tags(getattr(entry, "summary", "") or "")
+    m = re.search(r"Author\(s\):\s*(.+)$", text)
+    authors = [html.unescape(a).strip() for a in m.group(1).split(",") if a.strip()] if m else []
+    d = re.search(r"Available online (\d{1,2} [A-Z][a-z]+ \d{4})", text)
+    try: online = datetime.strptime(d.group(1), "%d %B %Y").replace(tzinfo=timezone.utc) if d else None
+    except ValueError: online = None
+    return authors, online
 
 def _sanitize_xml(raw: bytes) -> str:
     """Remove illegal XML characters that cause 'not well-formed' errors."""
@@ -111,129 +155,151 @@ def _sanitize_xml(raw: bytes) -> str:
     # XML 1.0 legal chars: #x9 | #xA | #xD | [#x20-#xD7FF] | [#xE000-#xFFFD]
     return re.sub(r'[^\x09\x0A\x0D\x20-\uD7FF\uE000-\uFFFD]', '', text)
 
-def _fetch_feed(url: str, max_retries: int = 3, backoff: float = 2.0):
-    """Fetch and parse an RSS feed. Uses feedparser natively first; if that fails,
-    falls back to requests session + XML sanitization (handles Springer bot-challenge)."""
-
-    # Stage 1: Try feedparser's native URL fetching
+def _get(url: str, params: Optional[dict] = None, timeout: int = 25, max_retries: int = 3, backoff: float = 2.0):
+    """GET with a timeout. Retries network errors, 429 and 5xx; other errors (e.g. 403) fail at once."""
     for attempt in range(1, max_retries + 1):
         try:
-            feed = feedparser.parse(url, request_headers={"User-Agent": "BatteryPaperAgent/1.0"})
-            if feed.get("bozo") and not feed.entries:
-                raise RuntimeError(feed.get("bozo_exception", "Unknown parse error"))
-            return feed
+            resp = SESSION.get(url, params=params, timeout=timeout)
+            if resp.status_code != 429 and resp.status_code < 500:
+                resp.raise_for_status()
+                return resp
+            err = f"HTTP {resp.status_code}"
+        except (requests.ConnectionError, requests.Timeout) as e:
+            err = type(e).__name__
+        if attempt < max_retries:
+            time.sleep(backoff * attempt)
+    raise RuntimeError(err)
+
+def _fetch_feed(url: str):
+    """Fetch and parse an RSS feed. Raises if the server blocks us or sends something that is not a feed."""
+    raw = _get(url).content
+    feed = feedparser.parse(raw)
+    if not feed.entries:
+        feed = feedparser.parse(_sanitize_xml(raw))
+    if not feed.entries and (feed.get("bozo") or not feed.get("version")):
+        raise RuntimeError("response is not a readable feed")
+    return feed
+
+# Crossref answers anonymous clients with HTTP 429 when several requests run at once
+_CROSSREF_SLOTS = threading.Semaphore(1)
+
+def _crossref(path: str, params: dict) -> list[dict]:
+    with _CROSSREF_SLOTS:
+        return _get(f"https://api.crossref.org/{path}", params=params, timeout=45, max_retries=4, backoff=5.0).json()["message"]["items"]
+
+def _fetch_crossref(name: str, issn: str, days: int) -> list[Paper]:
+    """All articles of a journal registered in the last `days` days, from the public Crossref API."""
+    since = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d")
+    items = _crossref(f"journals/{issn}/works", {
+        "filter": f"from-created-date:{since},type:journal-article", "rows": 1000,
+        "select": "DOI,title,abstract,author,created"})
+    papers = []
+    for it in items:
+        title = _clean_title(_join_formulas(" ".join(it.get("title") or [])))
+        if not title or not it.get("DOI"): continue
+        abstract = re.sub(r"^(?:Abstract|ABSTRACT)[\s:.]*", "", _strip_tags(it.get("abstract", "")))
+        authors = [" ".join(x for x in (a.get("given"), a.get("family")) if x) or a.get("name", "")
+                   for a in it.get("author", [])]
+        papers.append(Paper(title=title, journal=name, url=f"https://doi.org/{it['DOI']}", doi=it["DOI"],
+                            authors=[a for a in authors if a],
+                            abstract=_safe_text(abstract) if abstract else None,
+                            published=datetime.fromisoformat(it["created"]["date-time"].replace("Z", "+00:00"))))
+    return papers
+
+def _fetch_rss(name: str, url: str) -> list[Paper]:
+    papers = []
+    for e in _fetch_feed(url).entries:
+        title = _clean_title(getattr(e, "title", "") or "")
+        link  = (getattr(e, "link", "")  or "").strip()
+        if not title or not link.startswith(("http://", "https://")): continue
+        authors, published = _extract_authors(e), _parse_date(e)
+        if "sciencedirect.com" in link:
+            els_authors, online = _elsevier_meta(e)
+            authors, published = authors or els_authors, published or online
+        papers.append(Paper(title=title, journal=name, url=link,
+                            doi=_extract_doi(e), authors=authors,
+                            abstract=_extract_abstract(e, name), published=published))
+    return papers
+
+def _fetch_single_journal(j: dict, days: int = 14) -> tuple[dict, list[Paper], Optional[str]]:
+    """Fetch one journal: from RSS, or from Crossref if `source: crossref` is set or the RSS feed fails."""
+    name, url, issn = j.get("name", "?"), j.get("url", ""), j.get("issn")
+    errors = []
+    if j.get("source", "rss") != "crossref":
+        try: return (j, _fetch_rss(name, url), None)
         except Exception as e:
-            if attempt < max_retries:
-                time.sleep(backoff)
-            else:
-                log.warning("    Native parse failed: %s — trying requests fallback...", e)
+            errors.append(f"RSS: {e}")
+            if issn: log.warning("  [%s] RSS failed (%s), using Crossref instead", name, e)
+    if issn:
+        try: return (j, _fetch_crossref(name, issn, days), None)
+        except Exception as e: errors.append(f"Crossref: {e}")
+    return (j, [], "; ".join(errors))
 
-    # Stage 2: Use HTTP Session (better TLS handling & connection reuse)
-    try:
-        resp = SESSION.get(url, timeout=15)
-        resp.raise_for_status()
-        raw = resp.content
-        # Detect bot-challenge HTML pages
-        if raw.lstrip().startswith(b'<!DOCTYPE html') or raw.lstrip().startswith(b'<html'):
-            raise RuntimeError("Server returned HTML bot-challenge page instead of RSS")
-        clean_xml = _sanitize_xml(raw)
-        feed = feedparser.parse(clean_xml)
-        if feed.get("bozo") and not feed.entries:
-            raise RuntimeError(feed.get("bozo_exception", "Sanitized parse also failed"))
-        log.info("    Fallback fetch succeeded!")
-        return feed
-    except Exception as e:
-        raise RuntimeError(f"Both native and fallback fetch failed: {e}")
-
-def _fetch_single_journal(j: dict) -> tuple[dict, list[Paper], Optional[str]]:
-    name, url = j.get("name", "?"), j.get("url", "")
-    papers = []
-    try:
-        feed = _fetch_feed(url)
-        for e in feed.entries:
-            title = (getattr(e, "title", "") or "").strip()
-            link  = (getattr(e, "link", "")  or "").strip()
-            if not title or not link: continue
-            
-            abstract = _extract_abstract(e)
-            if abstract:
-                abstract = re.sub(rf"(?i)\b{re.escape(name)}\b", "", abstract).strip()
-                abstract = re.sub(r"^[,\-\.\s]+", "", abstract)
-
-            papers.append(Paper(title=title, journal=name, url=link,
-                                doi=_extract_doi(e), authors=_extract_authors(e),
-                                abstract=abstract, published=_parse_date(e)))
-        return (j, papers, None)
-    except Exception as e:
-        return (j, [], str(e))
-
-def fetch_all(journals: list[dict], max_workers: int = 8) -> list[Paper]:
-    enabled = [j for j in journals if j.get("enabled", True)]
+def fetch_all(journals: list[dict], max_workers: int = 8, days: int = 14) -> tuple[list[Paper], list[str]]:
+    """Returns the papers and the names of the journals that could not be fetched."""
+    # RSS first, so that slow Crossref queries do not hold up the workers
+    enabled = sorted((j for j in journals if j.get("enabled", True)), key=lambda j: j.get("source") == "crossref")
     log.info("Fetching from %d journals in parallel (max_workers=%d)...", len(enabled), max_workers)
-    papers = []
+    papers, failed = [], []
     
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        future_to_journal = {executor.submit(_fetch_single_journal, j): j for j in enabled}
+        future_to_journal = {executor.submit(_fetch_single_journal, j, days): j for j in enabled}
         for future in as_completed(future_to_journal):
             j, j_papers, err = future.result()
             name = j.get("name", "?")
             if err:
                 log.warning("  [%s] Feed failed: %s", name, err)
+                failed.append(name)
             else:
                 log.info("  [%s] -> %d papers", name, len(j_papers))
                 papers.extend(j_papers)
                 
-    log.info("Total fetched: %d", len(papers))
-    return papers
+    log.info("Total fetched: %d (%d journals failed)", len(papers), len(failed))
+    return papers, sorted(failed)
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # DEDUPLICATE
 # ═══════════════════════════════════════════════════════════════════════════════
 def _norm_title(t: str) -> str:
-    # Strip HTML tags (e.g. <sub>, <mark>) before normalizing so RSS raw titles
-    # and stored JSON titles produce the same output
-    t = re.sub(r"<[^>]+>", " ", t)
+    # Drop tags without leaving a space, so "Li<sub>2</sub>S" and "Li2S" give the same key
+    t = html.unescape(re.sub(r"</?[a-zA-Z][^>]*>", "", t))
     return " ".join(re.sub(r"[^\w\s]"," ", t.lower()).split())
+
+def _norm_url(u: str) -> str:
+    return re.sub(r"^https?://", "", (u or "").split("?")[0].split("#")[0]).rstrip("/").lower()
 
 def deduplicate(papers: list[Paper], max_age_days: int = 30,
                 sim_threshold: float = 0.85) -> list[Paper]:
-    """Deduplicate papers against past reports stored in out/*.json to persist state without database."""
+    """Drop papers that are too old or were already in a past report (out/*.json).
+
+    A DOI, link or identical title is checked against every past report. ScienceDirect items have no
+    date and Wiley changes the date when a paper gets its issue, so a paper can stay in a feed for
+    months. Similar titles are only compared within the last `max_age_days` days.
+    """
     now = datetime.now(timezone.utc)
     cutoff_date = (now - timedelta(days=max_age_days)).date()
 
-    existing_titles = set()
-    existing_dois = set()
+    existing_titles = set()   # recent titles, for the similarity check
+    known_titles, existing_dois, existing_urls = set(), set(), set()
 
-    # Load existing paper titles and DOIs from recent JSON reports
     if OUT_DIR.exists():
         for p in OUT_DIR.glob("*.json"):
-            if p.name == "search_index.json":
-                continue
-            # Parse date from filename YYYY-MM-DD
             match = re.match(r"^(\d{4}-\d{2}-\d{2})\.json$", p.name)
             if not match:
                 continue
             try:
                 file_date = datetime.strptime(match.group(1), "%Y-%m-%d").date()
-            except ValueError:
-                continue
-            
-            # Only consider files within the max_age_days window
-            if file_date < cutoff_date:
-                continue
-
-            try:
                 items = json.loads(p.read_text(encoding="utf-8"))
                 for item in items:
-                    title = item.get("title", "")
-                    title_clean = re.sub(r"<[^>]+>", "", title)
-                    norm = _norm_title(title_clean)
+                    norm = _norm_title(item.get("title", ""))
                     if norm:
-                        existing_titles.add(norm)
-                    
-                    doi = item.get("doi")
-                    if doi:
-                        existing_dois.add(doi.strip().lower())
+                        known_titles.add(norm)
+                        if file_date >= cutoff_date:
+                            existing_titles.add(norm)
+                    if item.get("doi"):
+                        existing_dois.add(_normalize_doi(item["doi"]))
+                    if item.get("url"):
+                        existing_urls.add(_norm_url(item["url"]))
             except Exception as e:
                 log.warning("Could not parse %s for deduplication: %s", p, e)
 
@@ -243,8 +309,8 @@ def deduplicate(papers: list[Paper], max_age_days: int = 30,
 
     unique, stats = [], {"old":0, "doi":0, "sim":0, "ok":0}
     for p in papers:
-        # Check publish date age
-        if p.published and p.published < now - timedelta(days=max_age_days):
+        # Check publish date age (the ScienceDirect date is informative only)
+        if p.published and "sciencedirect.com" not in p.url and p.published < now - timedelta(days=max_age_days):
             stats["old"] += 1; continue
             
         n = _norm_title(p.title)
@@ -253,9 +319,13 @@ def deduplicate(papers: list[Paper], max_age_days: int = 30,
         
         # Check DOI dup
         if p.doi:
-            p_doi_clean = p.doi.strip().lower()
-            if p_doi_clean in existing_dois:
+            if _normalize_doi(p.doi) in existing_dois:
                 stats["doi"] += 1; continue
+
+        # Same link or identical title in any past report
+        url_key = _norm_url(p.url)
+        if url_key in existing_urls or n in known_titles:
+            stats["sim"] += 1; continue
                 
         # Check title similarity using pre-cached lengths
         n_len = len(n)
@@ -270,10 +340,11 @@ def deduplicate(papers: list[Paper], max_age_days: int = 30,
             continue
             
         # If unique, add to lists
-        existing_titles.add(n)
+        known_titles.add(n)
+        existing_urls.add(url_key)
         existing_titles_cached.append((n, n_len))
         if p.doi:
-            existing_dois.add(p.doi.strip().lower())
+            existing_dois.add(_normalize_doi(p.doi))
             
         unique.append(p); stats["ok"] += 1
 
@@ -288,7 +359,16 @@ _DASH = str.maketrans({"\u2013":"-","\u2014":"-","\u2012":"-",
                         "\u2212":"-","\u2010":"-","\u2011":"-"})
 
 def _norm(s: str) -> str:
-    return s.lower().translate(_DASH)
+    """Lower-case plain text: tags dropped (Li<sub>6</sub>PS<sub>5</sub>Cl -> li6ps5cl), dashes unified."""
+    s = html.unescape(re.sub(r"</?[a-zA-Z][^>]*>", "", s)).lower()
+    s = re.sub(r" ?\u2010 ?", "-", s)   # Wiley sometimes writes "Lithium \u2010 Ion"
+    return s.translate(_DASH)
+
+def _kw_regex(kw: str) -> str:
+    """Whole-word pattern that also accepts the plural and '-based' / '-type' forms."""
+    body = re.escape(kw)
+    if kw.endswith("batter"): body += "(?:y|ies)"
+    return rf"(?<![\w-])({body}s?(?:-(?:based|type))?)(?![\w-])"
 
 
 def score_all(papers: list[Paper]) -> list[Paper]:
@@ -329,11 +409,10 @@ def score_all(papers: list[Paper]) -> list[Paper]:
             compiled_kws = []
             for k in sorted(c_data.get("keywords", []), key=lambda x: len(_norm(x)), reverse=True):
                 nk = _norm(k)
-                pat = re.compile(rf"(?<![\w-]){re.escape(nk)}(?![\w-])")
+                pat = re.compile(_kw_regex(nk))
                 compiled_kws.append((k, pat))
                 if k not in kw_patterns:
-                    esc = re.escape(k)
-                    kw_patterns[k] = re.compile(rf"(?i)(?<![\w-])({esc})(?![\w-])")
+                    kw_patterns[k] = re.compile("(?i)" + _kw_regex(k).replace(r"\-", "[-\u2010\u2011\u2012\u2013\u2212]"))
             compiled_concepts.append((c_name, w, compiled_kws))
 
         for p in papers:
@@ -381,11 +460,10 @@ def score_all(papers: list[Paper]) -> list[Paper]:
         kw_patterns = {}
         for k, w in sorted(kws.items(), key=lambda x: len(_norm(x[0])), reverse=True):
             nk = _norm(k)
-            pat = re.compile(rf"(?<![\w-]){re.escape(nk)}(?![\w-])")
+            pat = re.compile(_kw_regex(nk))
             compiled_kws.append((k, w, pat))
             if k not in kw_patterns:
-                esc = re.escape(k)
-                kw_patterns[k] = re.compile(rf"(?i)(?<![\w-])({esc})(?![\w-])")
+                kw_patterns[k] = re.compile("(?i)" + _kw_regex(k).replace(r"\-", "[-\u2010\u2011\u2012\u2013\u2212]"))
         for p in papers:
             tt, ta = _norm(p.title or ""), _norm(p.abstract or "")
             raw = 0
@@ -425,7 +503,7 @@ def _fmt_date(dt) -> str:
         except: return dt
     return dt.strftime("%b %d, %Y") if dt else "Unknown date"
 
-def generate_report(papers: list[Paper]) -> Path:
+def generate_report(papers: list[Paper], failed: Optional[list[str]] = None) -> Path:
     date    = datetime.now(timezone.utc)
     date_str = date.strftime("%Y-%m-%d")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -509,7 +587,8 @@ def generate_report(papers: list[Paper]) -> Path:
                         p = Paper(**item)
                         if p.score >= 7.0:
                             weekly_papers.append(p)
-                except: pass
+                except Exception as e:
+                    log.warning("Could not load %s for the weekly report: %s", fpath, e)
                 
         seen_doi, seen_title = set(), set()
         unique_weekly = []
@@ -553,13 +632,13 @@ def generate_report(papers: list[Paper]) -> Path:
                        papers=sorted_papers,
                        journal_counts=dict(sorted(journal_counts.items())),
                        total=len(papers),
-                       past_reports=past_reports, weekly_reports=weekly_reports, is_index=False)
+                       past_reports=past_reports, weekly_reports=weekly_reports, failed=failed or [], is_index=False)
                        
     html_index = tmpl.render(date=date, date_str=date_str,
                        papers=sorted_papers,
                        journal_counts=dict(sorted(journal_counts.items())),
                        total=len(papers),
-                       past_reports=past_reports, weekly_reports=weekly_reports, is_index=True)
+                       past_reports=past_reports, weekly_reports=weekly_reports, failed=failed or [], is_index=True)
 
     html_path.write_text(html_out, encoding="utf-8")
     
@@ -584,6 +663,25 @@ def _normalize_doi(doi: Optional[str]) -> str:
     elif doi.startswith("doi.org/"):
         doi = doi[len("doi.org/"):]
     return doi
+
+def resolve_missing_dois(papers: list[Paper]):
+    """ScienceDirect feeds carry no DOI. Look it up in Crossref by the article number (PII) in the link."""
+    by_pii = {}
+    for p in papers:
+        m = re.search(r"/pii/(\w+)", p.url)
+        if m and not p.doi: by_pii[m.group(1).upper()] = p
+    piis = list(by_pii)
+    for i in range(0, len(piis), 40):
+        try:
+            items = _crossref("works", {"filter": ",".join(f"alternative-id:{x}" for x in piis[i:i + 40]),
+                                        "rows": 100, "select": "DOI,alternative-id"})
+            for it in items:
+                for alt in it.get("alternative-id", []):
+                    if alt.upper() in by_pii: by_pii[alt.upper()].doi = it["DOI"]
+        except Exception as e:
+            log.warning("DOI lookup failed for batch %d: %s", i // 40 + 1, e)
+    if piis:
+        log.info("DOI lookup: found %d of %d", sum(bool(p.doi) for p in by_pii.values()), len(piis))
 
 def check_industry_affiliations(papers: list[Paper], api_key: Optional[str] = None):
     """Check OpenAlex for author affiliations with target companies (Samsung, LG, SK).
@@ -681,6 +779,24 @@ def check_industry_affiliations(papers: list[Paper], api_key: Optional[str] = No
 # ═══════════════════════════════════════════════════════════════════════════════
 # MAIN
 # ═══════════════════════════════════════════════════════════════════════════════
+_UNWANTED_RE = re.compile(
+    r'\b(lithium[- ]ion|li[- ]ion|sodium[- ]ion|na[- ]ion|potassium[- ]ion|k[- ]ion'
+    r'|zinc[- ]ion|zn[- ]ion|aluminum[- ]ion|al[- ]ion|magnesium[- ]ion|mg[- ]ion'
+    r'|lib|libs|sib|sibs|pib|pibs|kib|kibs|zib|zibs)\b'
+)
+_RELEVANT_RE = re.compile(
+    r'\b(batteries|battery|anode|cathode|electrolyte|electrolytes|energy storage'
+    r'|li[- ]s|lithium[- ]sulfur|argyrodite|llzo|lpscl|ionic conductivit(?:y|ies))\b'
+)
+
+# Stricter test for the top journals, whose papers always get 10 points. "energy storage", "anode",
+# "cathode" or "electrolyte" alone also match capacitor, electrolysis and transistor papers.
+_BATTERY_RE = re.compile(
+    r'\b(batteries|battery|li[- ]s|lithium[- ]sulfur|(?:lithium|li|sodium|na)[- ]metal|argyrodite|llzo|lpscl'
+    r'|solid(?:-state)? electrolytes?(?! interphase)|ionic conductivit(?:y|ies)'
+    r'|solid-state (?:cathode|anode)s?|layered(?: oxide)? cathodes?|catholytes?|rechargeable)\b'
+)
+
 def apply_custom_rules(papers: list[Paper]) -> list[Paper]:
     """Filter papers by custom rules:
     - Top journals (Nature, Science, etc.): keep only battery-related papers and boost score to 10.
@@ -692,17 +808,6 @@ def apply_custom_rules(papers: list[Paper]) -> list[Paper]:
         "science",
     }
 
-    # Compiled once, used for every paper
-    _unwanted_re = re.compile(
-        r'\b(lithium[- ]ion|li[- ]ion|sodium[- ]ion|na[- ]ion|potassium[- ]ion|k[- ]ion'
-        r'|zinc[- ]ion|zn[- ]ion|aluminum[- ]ion|al[- ]ion|magnesium[- ]ion|mg[- ]ion'
-        r'|lib|libs|sib|sibs|pib|pibs|kib|kibs|zib|zibs)\b'
-    )
-    _relevant_re = re.compile(
-        r'\b(batteries|battery|anode|cathode|electrolyte|electrolytes|energy storage'
-        r'|li[- ]s|lithium[- ]sulfur|argyrodite|llzo|lpscl|ionic conductiv)\b'
-    )
-
     filtered = []
     dropped = 0
     for p in papers:
@@ -710,7 +815,7 @@ def apply_custom_rules(papers: list[Paper]) -> list[Paper]:
 
         # If paper is from target industry affiliations (Samsung/LG/SK), keep only if relevant to battery research
         if getattr(p, "target_affiliation", False):
-            if _relevant_re.search(text):
+            if _RELEVANT_RE.search(text):
                 filtered.append(p)
             else:
                 dropped += 1
@@ -719,13 +824,13 @@ def apply_custom_rules(papers: list[Paper]) -> list[Paper]:
         j = (p.journal or "").lower().strip()
 
         if j in top_journals:
-            # Top journals: keep only if relevant to battery/ASSB/Li-S research
-            if _relevant_re.search(text):
+            # Top journals: keep only battery/ASSB/Li-S papers
+            if _BATTERY_RE.search(text):
                 p.score = max(p.score, 10.0)
                 filtered.append(p)
             else:
                 dropped += 1
-        elif _unwanted_re.search(text):
+        elif _UNWANTED_RE.search(_norm(p.title or "")):  # title only: many ASSB abstracts mention Li-ion in passing
             # Other journals: exclude intercalation-type papers
             dropped += 1
         else:
@@ -757,9 +862,10 @@ def main():
         max_age, min_score, top_n = 30, 1.0, 20
 
     # Fetch papers
-    papers = fetch_all(journals)
+    n_enabled = sum(1 for j in journals if j.get("enabled", True))
+    papers, failed = fetch_all(journals, days=max_age)
     if not papers:
-        print("[WARN] No papers fetched."); sys.exit(0)
+        print("[ERROR] No papers fetched from any journal."); sys.exit(1)
 
     # Title exclusion filter
     if exclude:
@@ -790,7 +896,11 @@ def main():
     
     api_key = os.environ.get("OPENALEX_API_KEY") or api_key
 
-    check_industry_affiliations(papers, api_key=api_key)
+    # Only papers that can still reach the report need a lookup
+    candidates = [p for p in papers
+                  if p.score > 0 or _RELEVANT_RE.search(_norm(f"{p.title} {p.abstract or ''}"))]
+    resolve_missing_dois(candidates)
+    check_industry_affiliations(candidates, api_key=api_key)
 
     papers = apply_custom_rules(papers)
 
@@ -800,7 +910,7 @@ def main():
         papers = [p for p in papers if p.score >= min_score]
         log.info("Score filter: dropped %d off‑topic papers. %d remain.", before - len(papers), len(papers))
     if not papers:
-        print("[WARN] No papers above minimum_score threshold."); sys.exit(0)
+        print("[WARN] No papers above minimum_score threshold. Writing the report anyway.")
 
     # Keep only top N papers (default 20)
     if top_n > 0 and len(papers) > top_n:
@@ -808,7 +918,7 @@ def main():
         log.info("Kept top %d papers.", top_n)
 
     # Generate the HTML report
-    html_path = generate_report(papers)
+    html_path = generate_report(papers, failed)
 
     print(f"\n[OK] {len(papers)} papers | Report: {html_path}\n")
 
@@ -818,6 +928,10 @@ def main():
             webbrowser.open(html_path.as_uri())
         except Exception as e:
             log.warning("Could not open browser: %s", e)
+
+    # The report is written either way; a failed run makes GitHub send an e-mail
+    if len(failed) > n_enabled / 2:
+        print(f"[ERROR] {len(failed)} of {n_enabled} journals could not be fetched."); sys.exit(1)
 
     print("Done!")
 

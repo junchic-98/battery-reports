@@ -7,7 +7,7 @@ echo.
 echo  Installing required Python packages...
 echo.
 
-pip install feedparser PyYAML jinja2 python-Levenshtein certifi
+pip install -r "%~dp0requirements.txt"
 
 echo.
 if %ERRORLEVEL% NEQ 0 (
