@@ -1,81 +1,113 @@
+# issn:   used to fetch the journal from the Crossref API when its RSS feed fails.
+# source: crossref -> skip RSS and always use Crossref. Set for ACS, RSC and Nano-Micro Letters
+#         (their feeds refuse automated access) and Nature Communications (its feed lists only
+#         the latest 8 papers, while the journal publishes about 50 a day).
 journals:
   # ── Nature Portfolio ───────────────────────────────────────────────────────
   # Pattern: https://www.nature.com/[slug].rss
   - name: "Nature"
+    issn: "1476-4687"
     url: "https://www.nature.com/nature.rss"
     enabled: true
 
   - name: "Nature Chemistry"
+    issn: "1755-4349"
     url: "https://www.nature.com/nchem.rss"
     enabled: true
 
   - name: "Science"
+    issn: "1095-9203"
     url: "https://www.science.org/action/showFeed?type=etoc&feed=rss&jc=science"
     enabled: true
 
   - name: "Nature Energy"
+    issn: "2058-7546"
     url: "https://www.nature.com/nenergy.rss"
     enabled: true
 
   - name: "Nature Materials"
+    issn: "1476-4660"
     url: "https://www.nature.com/nmat.rss"
     enabled: true
 
   - name: "Nature Communications"
+    issn: "2041-1723"
+    source: crossref
     url: "https://www.nature.com/ncomms.rss"
     enabled: true
 
   - name: "Communications Materials"
+    issn: "2662-4443"
     url: "https://www.nature.com/commsmat.rss"
     enabled: true
 
   # ── Cell Press (Elsevier ScienceDirect) ───────────────────────────────────
   # Pattern: https://rss.sciencedirect.com/publication/science/[ISSN-no-hyphens]
   - name: "Joule"
+    issn: "2542-4351"
     url: "https://rss.sciencedirect.com/publication/science/25424351"
     enabled: true
 
   - name: "Cell Reports Physical Science"
+    issn: "2666-3864"
     url: "https://rss.sciencedirect.com/publication/science/26663864"
     enabled: true
 
   # ── ACS Publications ───────────────────────────────────────────────────────
   # Pattern: https://pubs.acs.org/action/showFeed?type=axatoc&feed=rss&jc=[CODE]
   - name: "ACS Energy Letters"
+    issn: "2380-8195"
+    source: crossref
     url: "https://pubs.acs.org/action/showFeed?type=axatoc&feed=rss&jc=aelccp"
     enabled: true
 
   - name: "ACS Nano"
+    issn: "1936-086X"
+    source: crossref
     url: "https://pubs.acs.org/action/showFeed?type=axatoc&feed=rss&jc=ancac3"
     enabled: true
 
   - name: "ACS Applied Materials & Interfaces"
+    issn: "1944-8252"
+    source: crossref
     url: "https://pubs.acs.org/action/showFeed?type=axatoc&feed=rss&jc=aamick"
     enabled: true
 
   - name: "ACS Electrochemistry"
+    issn: "2997-0571"
+    source: crossref
     url: "https://pubs.acs.org/action/showFeed?type=axatoc&feed=rss&jc=aeclc7"
     enabled: true
 
   - name: "Journal of the American Chemical Society"
+    issn: "1520-5126"
+    source: crossref
     url: "https://pubs.acs.org/action/showFeed?type=axatoc&feed=rss&jc=jacsat"
     enabled: true
 
   - name: "Chemistry of Materials"
+    issn: "1520-5002"
+    source: crossref
     url: "https://pubs.acs.org/action/showFeed?type=axatoc&feed=rss&jc=cmatex"
     enabled: true
 
   - name: "Nano Letters"
+    issn: "1530-6992"
+    source: crossref
     url: "https://pubs.acs.org/action/showFeed?type=axatoc&feed=rss&jc=nalefd"
     enabled: true
 
   # ── Royal Society of Chemistry ─────────────────────────────────────────────
   # Pattern: https://feeds.rsc.org/rss/[CODE]
   - name: "Energy & Environmental Science"
+    issn: "1754-5706"
+    source: crossref
     url: "https://feeds.rsc.org/rss/ee"
     enabled: true
 
   - name: "Journal of Materials Chemistry A"
+    issn: "2050-7496"
+    source: crossref
     url: "https://feeds.rsc.org/rss/ta"
     enabled: true
 
@@ -86,26 +118,32 @@ journals:
   # ── Elsevier / ScienceDirect ───────────────────────────────────────────────
   # Pattern: https://rss.sciencedirect.com/publication/science/[ISSN-no-hyphens]
   - name: "Journal of Power Sources"
+    issn: "0378-7753"
     url: "https://rss.sciencedirect.com/publication/science/03787753"
     enabled: true
 
   - name: "Electrochimica Acta"
+    issn: "0013-4686"
     url: "https://rss.sciencedirect.com/publication/science/00134686"
     enabled: true
 
   - name: "Energy Storage Materials"
+    issn: "2405-8297"
     url: "https://rss.sciencedirect.com/publication/science/24058297"
     enabled: true
 
   - name: "Journal of Energy Storage"
+    issn: "2352-152X"
     url: "https://rss.sciencedirect.com/publication/science/2352152X"
     enabled: true
 
   - name: "Nano Energy"
+    issn: "2211-2855"
     url: "https://rss.sciencedirect.com/publication/science/22112855"
     enabled: true
 
   - name: "Journal of Energy Chemistry"
+    issn: "2095-4956"
     url: "https://rss.sciencedirect.com/publication/science/20954956"
     enabled: true
 
@@ -113,22 +151,27 @@ journals:
   # ── Wiley ──────────────────────────────────────────────────────────────────
   # Pattern: https://onlinelibrary.wiley.com/action/showFeed?jc=[ISSN-no-hyphens]&type=etoc&feed=rss
   - name: "Advanced Energy Materials"
+    issn: "1614-6840"
     url: "https://onlinelibrary.wiley.com/action/showFeed?jc=16146840&type=etoc&feed=rss"
     enabled: true
 
   - name: "Advanced Materials"
+    issn: "1521-4095"
     url: "https://onlinelibrary.wiley.com/action/showFeed?jc=15214095&type=etoc&feed=rss"
     enabled: true
 
   - name: "Advanced Functional Materials"
+    issn: "1616-3028"
     url: "https://onlinelibrary.wiley.com/action/showFeed?jc=16163028&type=etoc&feed=rss"
     enabled: true
 
   - name: "Small"
+    issn: "1613-6829"
     url: "https://onlinelibrary.wiley.com/action/showFeed?jc=16136829&type=etoc&feed=rss"
     enabled: true
 
   - name: "Angewandte Chemie International Edition"
+    issn: "1521-3773"
     url: "https://onlinelibrary.wiley.com/action/showFeed?jc=15213773&type=etoc&feed=rss"
     enabled: true
 
@@ -137,15 +180,18 @@ journals:
   # ── IOP Publishing ─────────────────────────────────────────────────────────
   # Pattern: https://iopscience.iop.org/journal/rss/[ISSN]
   - name: "Journal of The Electrochemical Society"
+    issn: "1945-7111"
     url: "https://iopscience.iop.org/journal/rss/1945-7111"
     enabled: true
 
   # ── Recommended for ASSB & Li-S ────────────────────────────────────────────
   - name: "Nature Nanotechnology"
+    issn: "1748-3395"
     url: "https://www.nature.com/nnano.rss"
     enabled: true
 
   - name: "Matter (Cell Press)"
+    issn: "2590-2385"
     url: "https://rss.sciencedirect.com/publication/science/25902385"
     enabled: true
 
@@ -158,9 +204,12 @@ journals:
     enabled: false
 
   - name: "Advanced Science"
+    issn: "2198-3844"
     url: "https://onlinelibrary.wiley.com/action/showFeed?jc=21983844&type=etoc&feed=rss"
     enabled: true
 
   - name: "Nano-Micro Letters"
+    issn: "2150-5551"
+    source: crossref
     url: "https://www.qk.sjtu.edu.cn/nml/EN/rss_first_2311-6706.xml"
     enabled: true
