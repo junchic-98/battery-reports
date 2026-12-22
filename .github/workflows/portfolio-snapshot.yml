@@ -1,0 +1,24 @@
+name: portfolio-snapshot
+
+on:
+  schedule:
+    - cron: "17 12 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Record today's value
+        env:
+          URL: ${{ secrets.PORTFOLIO_URL }}
+          LOGIN: ${{ secrets.PORTFOLIO_LOGIN }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$LOGIN" ]; then echo "Secrets are missing"; exit 1; fi
+          curl --silent --fail --output /dev/null --request POST --proto '=https' \
+               --max-time 120 --retry 3 --retry-delay 60 --retry-all-errors \
+               --user "$LOGIN" "${URL%/}/api/snapshot" \
+            && echo "Recorded" || { echo "Failed (curl exit $?)"; exit 1; }
