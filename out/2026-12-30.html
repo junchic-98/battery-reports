@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Battery Paper Report — 2026-12-30</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-color: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --border: #e2e8f0;
+      --high-color: #10b981;
+      --med-color: #f59e0b;
+      --low-color: #94a3b8;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-color);
+      background-image: 
+        radial-gradient(at 40% 20%, hsla(228,100%,74%,0.15) 0px, transparent 50%),
+        radial-gradient(at 80% 0%, hsla(189,100%,56%,0.15) 0px, transparent 50%),
+        radial-gradient(at 0% 50%, hsla(355,100%,93%,0.15) 0px, transparent 50%);
+      background-attachment: fixed;
+      background-size: cover;
+      color: var(--text-main);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Header ── */
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+      padding: 1.5rem 2rem;
+    }
+    .hi { max-width: 1000px; margin: 0 auto; }
+    header h1 { 
+      font-size: 1.6rem; font-weight: 800; 
+      background: linear-gradient(135deg, #2563eb, #7c3aed); 
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; 
+      margin-bottom: .2rem; letter-spacing: -0.02em; 
+    }
+    header .sub { font-size: 1rem; color: var(--text-muted); margin-bottom: 1.2rem; font-weight: 500; }
+    .pills { display: flex; flex-wrap: wrap; gap: .6rem; }
+    .pill {
+      background: #ffffff; border: 1px solid var(--border);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02); border-radius: 20px;
+      padding: .35rem .9rem; font-size: .85rem; color: var(--text-muted);
+      font-weight: 500; transition: all 0.2s ease;
+    }
+    .pill:hover { transform: translateY(-1px); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+    .pill strong { color: var(--text-main); font-weight: 700; }
+
+    /* ── Layout ── */
+    .page { max-width: 1000px; margin: 0 auto; padding: 2.5rem 1.5rem; display: grid; grid-template-columns: 1fr 220px; gap: 2.5rem; align-items: start; }
+    @media(max-width: 768px) { .page { grid-template-columns: 1fr; } .sidebar { display: none; } }
+
+    /* ── Sidebar ── */
+    .sidebar { position: sticky; top: 1.5rem; }
+    .sidebar-card { 
+      background: #ffffff;
+      border: 1px solid rgba(0,0,0,0.05); border-radius: 12px; padding: 1.2rem; 
+      box-shadow: 0 4px 15px rgba(0,0,0,0.03); margin-bottom: 1.5rem;
+    }
+    .sidebar-title { font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: .8rem; display: flex; justify-content: space-between; align-items: center; }
+    .clear-filter { font-size: .7rem; color: var(--primary); cursor: pointer; display: none; text-transform: none; letter-spacing: normal; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #eef2ff; }
+    .clear-filter:hover { background: #e0e7ff; }
+    .sj { display: flex; justify-content: space-between; padding: .5rem .4rem; border-bottom: 1px solid rgba(0,0,0,0.04); font-size: .8rem; color: #475569; cursor: pointer; border-radius: 6px; transition: all 0.2s; }
+    .sj:hover { background: rgba(255,255,255,0.8); transform: translateX(2px); box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+    .sj:last-child { border-bottom: none; }
+    .sj span:last-child { color: var(--text-muted); font-weight: 600; background: #f1f5f9; padding: 0.1rem 0.5rem; border-radius: 10px; font-size: 0.7rem; }
+
+    /* ── Section heading ── */
+    .section-title {
+      font-size: .8rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+      color: var(--text-muted); margin-bottom: 1.2rem; display: flex; align-items: center; gap: .8rem;
+    }
+    .section-title::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border), transparent); }
+
+    /* ── Paper list ── */
+    .list { display: flex; flex-direction: column; gap: 1.2rem; }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid rgba(0,0,0,0.05); border-radius: 16px;
+      padding: 1.5rem; position: relative; overflow: hidden;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      animation: fadeUp 0.5s ease-out forwards; opacity: 0; transform: translateY(10px);
+    }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 12px 25px rgba(0,0,0,0.06); background: rgba(255, 255, 255, 0.95); }
+    .card::before { content: ''; position: absolute; top: 0; left: 0; bottom: 0; width: 4px; transition: width 0.2s ease; }
+    .card:hover::before { width: 6px; }
+    .card.high::before   { background: var(--high-color); }
+    .card.medium::before { background: var(--med-color); }
+    .card.low::before    { background: var(--low-color); }
+
+    @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+    .list .card:nth-child(1) { animation-delay: 0.05s; }
+    .list .card:nth-child(2) { animation-delay: 0.1s; }
+    .list .card:nth-child(3) { animation-delay: 0.15s; }
+    .list .card:nth-child(4) { animation-delay: 0.2s; }
+    .list .card:nth-child(5) { animation-delay: 0.25s; }
+    .list .card:nth-child(n+6) { animation-delay: 0.3s; }
+
+    .card-top { display: flex; align-items: flex-start; gap: 1.2rem; }
+
+    .score-badge {
+      flex-shrink: 0; min-width: 3.2rem; height: 3.2rem; border-radius: 10px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-weight: 700; line-height: 1; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .score-badge .v { font-size: 1.2rem; }
+    .score-badge .l { font-size: .55rem; letter-spacing: .08em; text-transform: uppercase; opacity: .8; margin-top: 2px; }
+    .high   .score-badge { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
+    .medium .score-badge { background: linear-gradient(135deg, #fbbf24, #d97706); color: #fff; }
+    .low    .score-badge { background: linear-gradient(135deg, #cbd5e1, #94a3b8); color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,0.1);}
+
+    .card-body { flex: 1; min-width: 0; }
+    .rank { font-size: .75rem; font-weight: 700; color: #cbd5e1; margin-bottom: .3rem; letter-spacing: .05em; }
+
+    .card-title a {
+      font-size: 1.15rem; font-weight: 700; color: #1e293b;
+      text-decoration: none; line-height: 1.4; transition: color 0.2s;
+    }
+    .card-title a:hover { color: var(--primary); }
+
+    .card-meta { display: flex; flex-wrap: wrap; gap: .4rem .8rem; font-size: .8rem; color: var(--text-muted); margin: .6rem 0 .8rem; align-items: center; }
+    .card-meta a { color: var(--primary); text-decoration: none; font-weight: 500;}
+    .card-meta a:hover { text-decoration: underline; }
+    .jtag {
+      background: #eef2ff; color: var(--primary);
+      border: 1px solid #c7d2fe; border-radius: 6px;
+      padding: .15rem .5rem; font-size: .75rem; font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+    }
+
+    .abstract { font-size: .9rem; color: #475569; line-height: 1.7; }
+    mark { background-color: rgba(250, 204, 21, 0.4); color: #000; padding: 0.1em 0.3em; border-radius: 4px; font-weight: 600; box-shadow: 0 1px 2px rgba(250,204,21,0.2); }
+
+
+    /* ── Footer ── */
+    footer { text-align: center; padding: 2rem; font-size: .8rem; color: var(--text-muted); border-top: 1px solid var(--border); margin-top: 2rem;}
+
+    .empty { text-align: center; padding: 4rem 2rem; color: var(--text-muted); font-size: 1.1rem; font-weight: 500; background: rgba(255,255,255,0.5); border-radius: 16px; border: 1px dashed var(--border); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="hi" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h1>Battery Paper Report</h1>
+      <p class="sub">Wednesday, December 30, 2026 &nbsp;·&nbsp; Sorted by relevance score</p>
+      <div class="pills" id="headerPills">
+        <span class="pill"><strong>30</strong>&nbsp;papers</span>
+        <span class="pill"><strong>14</strong>&nbsp;journals</span>
+      </div>
+      
+    </div>
+    <div class="search-container" style="flex: 1; min-width: 280px; max-width: 400px; position: relative; margin-top: 0.5rem;">
+      <input type="text" id="globalSearch" placeholder="Search all historical reports..." style="width: 100%; padding: 0.8rem 1.2rem; border-radius: 20px; border: 1px solid var(--border); font-family: inherit; font-size: 0.9rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.02);" oninput="debounceSearch(this.value)" />
+      <span id="searchLoader" style="position: absolute; right: 15px; top: 50%; transform: translateY(-50%); font-size: 0.8rem; color: var(--primary); display: none;">⏳</span>
+    </div>
+  </div>
+</header>
+
+<div class="page">
+  <main>
+    
+
+
+    <div class="section-title" id="listTitle">All Papers — Ranked by Relevance</div>
+    <div class="list">
+      
+      
+      
+      <article class="card high" data-journal="Nature Materials">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">10.0</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#1</div>
+            <div class="card-title"><a href="https://www.nature.com/articles/s41563-026-02846-6" target="_blank" rel="noopener">Pushing higher sulfur utilization in thick electrodes</a></div>
+            <div class="card-meta">
+              <span class="jtag">Nature Materials</span>
+              <span>Ruqin Ma, Yong Yang</span>
+              <span>Dec 24, 2026</span>
+              <span><a href="https://doi.org/10.1038/s41563-026-02846-6" target="_blank">10.1038/s41563-026-02846-6</a></span>
+            </div>
+            
+            <p class="abstract">Tailoring the chemistry of sulfur–electrolyte and sulfur–carbon contacts separately improves ion and electron transfer, unlocking sulfur utilization in thick solid-state cathodes.</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card high" data-journal="ACS Applied Materials &amp; Interfaces">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">10.0</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#2</div>
+            <div class="card-title"><a href="https://doi.org/10.1021/acsami.6c18448" target="_blank" rel="noopener">Epoxidized SBS as a Chemically Compatible and Highly Adhesive Binder for Graphite Anodes in <mark>Sulfide-Based</mark> <mark>All-Solid-State</mark> Batteries</a></div>
+            <div class="card-meta">
+              <span class="jtag">ACS Applied Materials &amp; Interfaces</span>
+              <span>Min Pyeong Kim, Bona Choi, Dohun Kim et al.</span>
+              <span>Dec 29, 2026</span>
+              <span><a href="https://doi.org/10.1021/acsami.6c18448" target="_blank">10.1021/acsami.6c18448</a></span>
+            </div>
+            
+            <p class="abstract"><mark>All-solid-state</mark> batteries (ASSBs) employing graphite (Gr) composite anodes require binders that simultaneously provide strong interfacial adhesion and chemical compatibility with sulfide <mark>solid electrolytes</mark>. Here, we report an epoxidized styrene–butadiene–styrene (eSBS) triblock copolymer binder that reconciles this trade-off through epoxy functionalization. The eSBS binder was synthesized via in situ performic acid epoxidation with a degree of epoxidation of 15.7%. Unlike strongly nucleophilic polar groups that may react with <mark>Li6PS5Cl</mark> (LPSCl), the electrophilic and hydrogen-bond-accepting epox…</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card high" data-journal="ACS Energy Letters">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">7.6</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#3</div>
+            <div class="card-title"><a href="https://doi.org/10.1021/acsenergylett.6c02434" target="_blank" rel="noopener">Cathode-Integrated <mark>Lithium</mark> Reservoir Mitigates Stripping-Induced Contact Loss in Anode-Free <mark>Solid-State Batteries</mark></a></div>
+            <div class="card-meta">
+              <span class="jtag">ACS Energy Letters</span>
+              <span>Jiwei Wang, Mengting Ye, Dehang Li et al.</span>
+              <span>Dec 29, 2026</span>
+              <span><a href="https://doi.org/10.1021/acsenergylett.6c02434" target="_blank">10.1021/acsenergylett.6c02434</a></span>
+            </div>
+            
+            <p class="abstract">Anode-free <mark>solid-state batteries</mark> plate <mark>lithium</mark> (Li) onto a bare current collector, making every irreversible Li loss reduce the amount of Li available for subsequent cycles. In <mark>sulfide-based</mark> anode-free <mark>solid-state batteries</mark>, deep Li stripping can also disrupt contact at the negative-electrode/solid-electrolyte interface. Here, we introduce a Li3N-CNT-Li5.4PS4.4Cl1.6 (LPSC) reservoir between the Al current collector and the LiNi0.82Mn0.07Co0.11O2 (NMC) composite cathode so that the added Li dose could be varied without reformulating the cathode. A 1.27 mg cm−2 Li3N loading increased the first-c…</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card medium" data-journal="Advanced Energy Materials">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">6.4</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#4</div>
+            <div class="card-title"><a href="https://advanced.onlinelibrary.wiley.com/doi/10.1002/aenm.72028?af=R" target="_blank" rel="noopener"><mark>Dendrite</mark>‐Free <mark>Lithium</mark> Deposition Enabled by Intelligent Gel <mark>Interphase</mark></a></div>
+            <div class="card-meta">
+              <span class="jtag">Advanced Energy Materials</span>
+              <span>Wangming Tang, 
+Teng Zhao, 
+Ke Wang, 
+Ruixin Lv, 
+Tianyang Yu, 
+Chenxi Jiang, 
+Litao Shi, 
+Weizhen Fan, 
+Li Li, 
+Renjie Chen</span>
+              <span>Dec 29, 2026</span>
+              <span><a href="https://doi.org/10.1002/aenm.72028" target="_blank">10.1002/aenm.72028</a></span>
+            </div>
+            
+            <p class="abstract"><mark>Lithium</mark> metal anodes suffer from uncontrolled <mark>dendrite</mark> growth and persistent interfacial side reactions, while constructing artificial <mark>solid electrolyte</mark> <mark>interphases</mark> that simultaneously combine mechanical robustness with dynamic interfacial adaptability remains challenging. Herein, we develop a solvophobic‐association‐enabled intelligent gel <mark>interphase</mark> (PAHF) for regulating <mark>lithium</mark> deposition. The PAHF <mark>interphase</mark> is constructed in situ on <mark>lithium</mark> metal through the thermal copolymerization of acrylamide and hexafluorobutyl methacrylate. The intelligent interfacial behavior originates from revers…</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card medium" data-journal="Advanced Energy Materials">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">6.2</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#5</div>
+            <div class="card-title"><a href="https://advanced.onlinelibrary.wiley.com/doi/10.1002/aenm.72036?af=R" target="_blank" rel="noopener">Electrochemically Programmed Retention of Alloy‐Derived Li‐Rich Phases Suppresses Crack‐Mediated Transport Failure in <mark>All‐Solid‐State</mark> Silicon Anodes</a></div>
+            <div class="card-meta">
+              <span class="jtag">Advanced Energy Materials</span>
+              <span>Tiancheng Dong, 
+Shihao Su, 
+Chunhao Li, 
+Shiyu Liu, 
+Junjie Fu, 
+Hengtao Shen, 
+Zihe Chen, 
+Xiaoxue Chen, 
+Xunzhi Miao, 
+Xiancheng Wang, 
+Renming Zhan, 
+Wen Chen, 
+Yongming Sun</span>
+              <span>Dec 29, 2026</span>
+              <span><a href="https://doi.org/10.1002/aenm.72036" target="_blank">10.1002/aenm.72036</a></span>
+            </div>
+            
+            <p class="abstract">Silicon (Si) anodes are attractive for <mark>all‐solid‐state</mark> batteries, but repeated expansion and contraction disrupt solid–solid contacts, induce crack‐mediated transport failure, and accelerate degradation. An electrochemically programmed retention strategy is presented in which an alloy‐derived Li‐rich phase is formed in situ and retained by limiting Si cycling to 1.0 V versus Li+/Li, below its delithiation potential. With antimony (Sb) as a model component, initial lithiation forms Li3Sb, whose volume expansion helps fill interparticle gaps and reinforce local contacts. Retained Li3Sb acts as a…</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card medium" data-journal="Advanced Materials">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">5.0</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#6</div>
+            <div class="card-title"><a href="https://advanced.onlinelibrary.wiley.com/doi/10.1002/adma.76294?af=R" target="_blank" rel="noopener">Biomass‐Assisted Fabrication of Fungi‐Derived 1D Ion Conductors Toward Highly Stable Solid‐State <mark>Lithium</mark> Batteries</a></div>
+            <div class="card-meta">
+              <span class="jtag">Advanced Materials</span>
+              <span>Dongdong Li, 
+Rui Hou, 
+Li‐Na Song, 
+Yue Wang, 
+Ji‐Jing Xu, 
+Wei Han</span>
+              <span>Dec 30, 2026</span>
+              <span><a href="https://doi.org/10.1002/adma.76294" target="_blank">10.1002/adma.76294</a></span>
+            </div>
+            
+            <p class="abstract">Solid‐state <mark>lithium</mark> metal batteries (LMBs) have yet to achieve practical commercialization, primarily hindered by the low <mark>ionic conductivity</mark>, inferior interfacial compatibility, and high cost of conventional <mark>solid electrolytes</mark>. To address these bottlenecks, we draw inspiration from the metal‐ion transport behavior in biological cells and fabricate a low‐cost fungus‐based biomass ionic conductor by exploiting the natural hierarchical structure of Aspergillus niger mycelium, with a bulk raw material cost of only one‐quarter that of conventional polyethylene oxide. The high‐aspect‐ratio 1D fungal…</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card medium" data-journal="ACS Applied Materials &amp; Interfaces">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">4.1</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#7</div>
+            <div class="card-title"><a href="https://doi.org/10.1021/acsami.6c19801" target="_blank" rel="noopener">MXene Quantum Dots Anchored on Polymeric Ionic Liquid-Functionalized Graphene as a Redox-Mediating Separator for <mark><mark>Lithium</mark>–Sulfur</mark> Batteries</a></div>
+            <div class="card-meta">
+              <span class="jtag">ACS Applied Materials &amp; Interfaces</span>
+              <span>Min Ju Kim, Tufail Hassan, Hongdae Lee et al.</span>
+              <span>Dec 29, 2026</span>
+              <span><a href="https://doi.org/10.1021/acsami.6c19801" target="_blank">10.1021/acsami.6c19801</a></span>
+            </div>
+            
+            <p class="abstract"><mark><mark>Lithium</mark>−sulfur</mark> batteries (LSBs) offer high theoretical <mark>energy density</mark>, but their practical application is limited by soluble <mark>lithium</mark> polysulfides (LiPS) shuttling, sluggish LiPS conversion kinetics, and poor sulfur utilization. Herein, we report MXene quantum dots (MXQDs) anchored on polymeric ionic liquid (PIL)-functionalized reduced graphene oxide (rG), denoted as MXQDs-PrG, as a redox-mediating coating layer for polypropylene (PP) separators. The rG framework provides conductive pathways, while PIL immobilizes MXQDs on PIL-functionalized rG (PrG) through cation−π and Ti−N interactions. The …</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card medium" data-journal="Advanced Energy Materials">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">4.0</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#8</div>
+            <div class="card-title"><a href="https://advanced.onlinelibrary.wiley.com/doi/10.1002/aenm.72014?af=R" target="_blank" rel="noopener">An Ultrathin Self‐Assembled Silver Interlayer for Inorganic‐Rich <mark>Interphase</mark> in Anode‐Free <mark>Lithium</mark> Metal Batteries</a></div>
+            <div class="card-meta">
+              <span class="jtag">Advanced Energy Materials</span>
+              <span>Doyeon Lee, 
+Wooyeon Kim, 
+Kiwon Choi, 
+Bonkee Koo, 
+Min Jae Ko</span>
+              <span>Dec 29, 2026</span>
+              <span><a href="https://doi.org/10.1002/aenm.72014" target="_blank">10.1002/aenm.72014</a></span>
+            </div>
+            
+            <p class="abstract">In anode‐free <mark>lithium</mark>‐metal batteries (AFLMBs), copper (Cu) current collectors induce non‐uniform <mark>lithium</mark> (Li) deposition due to their inherent lithiophobicity, which accelerates dendritic growth and continuous solid–electrolyte <mark>interphase</mark> (SEI) formation. Although various coating strategies have been explored to mitigate these issues, they overlook that thick layers can undermine the volumetric <mark>energy density</mark> advantage of AFLMBs. Herein, we report an ultrathin (∼9 nm) interlayer prepared by self‐assembly of 2,3,5,6‐tetrafluoro‐4‐mercaptobenzoic acid (FMBA)‐capped silver nanoparticles (Ag‐FMBA…</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card medium" data-journal="ACS Energy Letters">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">3.9</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#9</div>
+            <div class="card-title"><a href="https://doi.org/10.1021/acsenergylett.6c03194" target="_blank" rel="noopener">Surface Metallurgical Reconstruction for Built-In Subsurface Sodiophilic Seeding towards Reversible Anode-Free <mark>Sodium</mark> Metal Batteries</a></div>
+            <div class="card-meta">
+              <span class="jtag">ACS Energy Letters</span>
+              <span>Zhenwei Tang, Zewei Hu, Peng Xie et al.</span>
+              <span>Dec 30, 2026</span>
+              <span><a href="https://doi.org/10.1021/acsenergylett.6c03194" target="_blank">10.1021/acsenergylett.6c03194</a></span>
+            </div>
+            
+            <p class="abstract">Anode-free <mark>sodium</mark> metal batteries are hindered by irreversible Na loss caused by unstable plating/stripping on conventional current collectors. Here, we develop a surface metallurgical reconstruction (SMR) strategy that derives interfacial functionality directly from the parent alloy substrate. Near-surface reconstruction creates a porous surface featuring built-in subsurface sodiophilic seeding while preserving a dense conductive framework. This architecture promotes uniform Na nucleation, compact deposition, and reversible stripping without foreign coatings or bulky hosts. The regulated plat…</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card medium" data-journal="Journal of Energy Chemistry">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">3.4</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#10</div>
+            <div class="card-title"><a href="https://www.sciencedirect.com/science/article/pii/S2095495626010089?dgcid=rss_sd_all" target="_blank" rel="noopener">A multiphase artificial <mark>interphase</mark> with synergistic cation–anion regulation for dendrite-free <mark>lithium</mark> metal batteries under 100 °C</a></div>
+            <div class="card-meta">
+              <span class="jtag">Journal of Energy Chemistry</span>
+              <span>Pengcheng Shi, Desuo Nie, Guang Yang et al.</span>
+              
+              <span><a href="https://doi.org/10.1016/j.jechem.2026.10.087" target="_blank">10.1016/j.jechem.2026.10.087</a></span>
+            </div>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card medium" data-journal="Advanced Energy Materials">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">3.1</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#11</div>
+            <div class="card-title"><a href="https://advanced.onlinelibrary.wiley.com/doi/10.1002/aenm.72025?af=R" target="_blank" rel="noopener">Co‐Regulating Solvation Chemistry and Anion Reactivity in Ether‐based Electrolytes Toward Durable High‐Voltage Li Metal Batteries</a></div>
+            <div class="card-meta">
+              <span class="jtag">Advanced Energy Materials</span>
+              <span>Yun Shen, 
+Jinhua Shi, 
+Xi Wang, 
+Qingfeng Liu, 
+Changjiang Li, 
+Fanbin Hu, 
+Zitong Fei, 
+Qi Meng, 
+Peng Dong, 
+Yingjie Zhang</span>
+              <span>Dec 29, 2026</span>
+              <span><a href="https://doi.org/10.1002/aenm.72025" target="_blank">10.1002/aenm.72025</a></span>
+            </div>
+            
+            <p class="abstract">Ether‐based electrolytes exhibit superior compatibility with <mark>lithium</mark> metal anodes (LMA) compared to carbonate‐based electrolytes. Nevertheless, their inferior oxidative stability triggers degradation of the electrode‐electrolyte interface (EEI), which causes rapid decay in battery performance. Weakly solvating ether‐based electrolytes are capable of constructing stable inorganic‐rich interfaces, yet their low <mark>ionic conductivity</mark> and insufficient oxidative stability restrict practical applications in high‐voltage <mark>lithium</mark> (Li) metal batteries (LMBs). Here, a novel diethylene glycol dibutyl ether …</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card low" data-journal="Advanced Energy Materials">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">2.1</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#12</div>
+            <div class="card-title"><a href="https://advanced.onlinelibrary.wiley.com/doi/10.1002/aenm.72022?af=R" target="_blank" rel="noopener">Partial Coordination of Multidentate Tetraglyme Enables Reversible Magnesium Metal Chemistry</a></div>
+            <div class="card-meta">
+              <span class="jtag">Advanced Energy Materials</span>
+              <span>Kun Zhang, 
+Yuxuan Zhou, 
+Jifeng Wang, 
+Kai Li, 
+Taoyi Kong, 
+Jiaxin Li, 
+Yonggang Wang, 
+Hao Sun, 
+Meng Liao, 
+Ying Wang, 
+Chen Zhao, 
+Huisheng Peng, 
+Bingjie Wang</span>
+              <span>Dec 29, 2026</span>
+              <span><a href="https://doi.org/10.1002/aenm.72022" target="_blank">10.1002/aenm.72022</a></span>
+            </div>
+            
+            <p class="abstract">Magnesium metal batteries offer the compelling combination of natural abundance and intrinsic <mark>safety</mark>, making them highly attractive for future high‐energy‐density applications. Yet, the strong charge polarization effect inherent to magnesium ions produces persistent solvation structures that impede interfacial charge transfer and promote electrolyte decomposition. Here, we introduce a dynamic solvation regulation strategy based on the partial coordination of multidentate long‐chain tetraglyme. Such a partially engaged coordination mode, rather than complete chelation, retains the conformationa…</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card low" data-journal="Advanced Energy Materials">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">2.1</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#13</div>
+            <div class="card-title"><a href="https://advanced.onlinelibrary.wiley.com/doi/10.1002/aenm.72009?af=R" target="_blank" rel="noopener">Functional Pectin‐Mediated Dynamic Interfacial Regulation for Stable Li‐Rich Cathodes</a></div>
+            <div class="card-meta">
+              <span class="jtag">Advanced Energy Materials</span>
+              <span>Yuanyuan Liu, 
+Yidi Jiang, 
+Guiyang Gao, 
+Yinggan Zhang, 
+Hongfei Zheng, 
+Saichao Li, 
+Weibin Guo, 
+Guobing Chen, 
+Qixiang Xu, 
+Baisheng Sa, 
+Dong‐Liang Peng, 
+Qingshui Xie</span>
+              <span>Dec 29, 2026</span>
+              <span><a href="https://doi.org/10.1002/aenm.72009" target="_blank">10.1002/aenm.72009</a></span>
+            </div>
+            
+            <p class="abstract">Li‐rich Mn‐based layered oxides (LLOs) hold great promise as high‐energy‐density cathodes for next‐generation lithium‐ion batteries. However, their practical deployment is severely impeded by lattice oxygen over‐oxidation, which precipitates irreversible oxygen release, deleterious interfacial side reactions, and progressive structural degradation. Herein, a functional pectin‐mediated dynamic interfacial regulation strategy is proposed to suppress lattice oxygen over‐oxidation and sustain high reversible capacity by engineering interfacial impedance evolution. During the initial formation proc…</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card low" data-journal="ACS Energy Letters">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">2.0</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#14</div>
+            <div class="card-title"><a href="https://doi.org/10.1021/acsenergylett.6c03096" target="_blank" rel="noopener">Lessons Learned from Processing <mark>LLZO</mark> Solid-State Electrolytes</a></div>
+            <div class="card-meta">
+              <span class="jtag">ACS Energy Letters</span>
+              <span>Kostiantyn V. Kravchyk, Huanyu Zhang, Maksym V. Kovalenko</span>
+              <span>Dec 30, 2026</span>
+              <span><a href="https://doi.org/10.1021/acsenergylett.6c03096" target="_blank">10.1021/acsenergylett.6c03096</a></span>
+            </div>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card low" data-journal="Energy &amp; Environmental Science">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">1.9</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#15</div>
+            <div class="card-title"><a href="https://doi.org/10.1039/d6ee07699h" target="_blank" rel="noopener">An 18-electron TNT cathode enables a record 2094 mAh g⁻ 1 aluminum primary battery</a></div>
+            <div class="card-meta">
+              <span class="jtag">Energy &amp; Environmental Science</span>
+              <span>Hu Hong, Feng Shuo, Zehui Xie et al.</span>
+              <span>Dec 30, 2026</span>
+              <span><a href="https://doi.org/10.1039/d6ee07699h" target="_blank">10.1039/d6ee07699h</a></span>
+            </div>
+            
+            <p class="abstract">Primary batteries are indispensable for compact, long-shelf-life energy supply, yet their <mark>energy density</mark> growth has stagnated for decades due to limited electron-transfer numbers of conventional electrodes. Here, we develop a...</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card low" data-journal="Advanced Energy Materials">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">1.8</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#16</div>
+            <div class="card-title"><a href="https://advanced.onlinelibrary.wiley.com/doi/10.1002/aenm.72012?af=R" target="_blank" rel="noopener">Oxygen‐Vacancy‐Mediated Regulation of Lattice Hydroxyls−Iodine Species Interactions for Highly Reversible Four‐Electron Aqueous Zinc−Iodine Batteries</a></div>
+            <div class="card-meta">
+              <span class="jtag">Advanced Energy Materials</span>
+              <span>Mengke Hou, 
+Xincheng Liang, 
+Qian Liu, 
+Qinyue Ning, 
+Zhixiang Zhai, 
+Yupu Wei, 
+Xuan Huang, 
+Yifan Du, 
+Kexin Yang, 
+Le Yang, 
+Shibin Yin</span>
+              <span>Dec 29, 2026</span>
+              <span><a href="https://doi.org/10.1002/aenm.72012" target="_blank">10.1002/aenm.72012</a></span>
+            </div>
+            
+            <p class="abstract">Four‐electron aqueous zinc−iodine batteries (4e AZIBs) offer higher <mark>energy density</mark> than conventional I−/I0 systems. Extending iodine redox to the I+ state, however, places more stringent demands on cathode interfaces, requiring them to suppress polyiodide migration during I−/I° conversion and mitigate the detrimental hydrolysis of high‐valent iodine species during I0/I+ conversion. Herein, an oxygen‐vacancy‐regulated NiAl layered double hydroxide/activated carbon (NiAl LDH/AC) cathode is developed to elucidate and modulate hydroxyl−iodine species interactions during four‐electron iodine redox …</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card low" data-journal="Angewandte Chemie International Edition">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">1.7</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#17</div>
+            <div class="card-title"><a href="https://onlinelibrary.wiley.com/doi/10.1002/anie-26-23828?af=R" target="_blank" rel="noopener">Pressure‐Induced Anomalous Emission Blueshift and Reversible Amplified Spontaneous Emission in an Elastic Single‐Benzene Molecular Crystal</a></div>
+            <div class="card-meta">
+              <span class="jtag">Angewandte Chemie International Edition</span>
+              <span>Xiuhong Pan, 
+Xihan Yu, 
+Jiayi Yang, 
+Linfeng Lan, 
+Yuan Fu, 
+Guoliang Xiao, 
+Xuchen Wang, 
+Guanjun Xiao, 
+Hongyu Zhang, 
+Bo Zou</span>
+              <span>Dec 29, 2026</span>
+              <span><a href="https://doi.org/10.1002/anie-26-23828" target="_blank">10.1002/anie-26-23828</a></span>
+            </div>
+            
+            <p class="abstract">Pressure typically induces emission redshift and luminescence quenching in organic crystals. Here, we report an elastic single‐benzene molecular crystal, DBHAT, which exhibits excellent mechanical flexibility and can undergo reversible bending at both room temperature and 77 K, with a Young's modulus of 2.2 ± 0.1 GPa and a fracture strain exceeding 1.5% at room temperature. Upon hydrostatic compression to 15.3 GPa, DBHAT exhibits an anomalous and reversible <mark>pressure‐dependent</mark> emission blueshift. Notably, the crystal retains amplified spontaneous emission (ASE) under high pressure. The ASE peak…</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card low" data-journal="ACS Nano">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">1.7</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#18</div>
+            <div class="card-title"><a href="https://doi.org/10.1021/acsnano.6c15158" target="_blank" rel="noopener">TiO2 Nanocrystal Single-Wall Carbon Nanotube Heterostructure for High-Responsivity Photodetectors</a></div>
+            <div class="card-meta">
+              <span class="jtag">ACS Nano</span>
+              <span>Hao Mou, Yuan Chang, Feng Zhang et al.</span>
+              <span>Dec 30, 2026</span>
+              <span><a href="https://doi.org/10.1021/acsnano.6c15158" target="_blank">10.1021/acsnano.6c15158</a></span>
+            </div>
+            
+            <p class="abstract">Inspired by the efficient light-to-energy conversion in plant leaves, a heterostructure composed of single-walled carbon nanotubes (SWCNTs) and uniform TiO2 nanocrystals was prepared using a <mark>low-pressure</mark> chemical vapor deposition method. First-principles calculations revealed that defects on the surface of SWCNTs act as preferential nucleation sites, while their high curvature directs the confined oriented growth of TiO2 nanocrystals along the radial direction of SWCNT bundles, aligning with the &amp;lt;101&amp;gt; crystal orientation of TiO2. As a result, densely packed uniform anatase TiO2 n…</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card low" data-journal="Journal of Power Sources">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">1.6</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#19</div>
+            <div class="card-title"><a href="https://www.sciencedirect.com/science/article/pii/S0378775326030557?dgcid=rss_sd_all" target="_blank" rel="noopener">Ball milling-induced multi-scale structural synergy and enhanced <mark>sodium</mark> storage performance of coal-based hard carbon</a></div>
+            <div class="card-meta">
+              <span class="jtag">Journal of Power Sources</span>
+              <span>Chong Ma, Jiaxin Huang, Yutian Luo et al.</span>
+              
+              <span><a href="https://doi.org/10.1016/j.jpowsour.2026.242305" target="_blank">10.1016/j.jpowsour.2026.242305</a></span>
+            </div>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card low" data-journal="Angewandte Chemie International Edition">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">1.5</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#20</div>
+            <div class="card-title"><a href="https://onlinelibrary.wiley.com/doi/10.1002/anie-26-24635?af=R" target="_blank" rel="noopener">Long‐Chain Alkylimidazole Steric Modulation Within Structurally Adaptive MOF Anodes for Tunable <mark>Lithium</mark> Storage</a></div>
+            <div class="card-meta">
+              <span class="jtag">Angewandte Chemie International Edition</span>
+              <span>Haojing Liu, 
+Xiaoxiao Dong, 
+Fan Yang, 
+Tao Yu, 
+Jinfa Chang, 
+Yongcheng Jin, 
+Chun‐Chao Hou</span>
+              <span>Dec 28, 2026</span>
+              <span><a href="https://doi.org/10.1002/anie-26-24635" target="_blank">10.1002/anie-26-24635</a></span>
+            </div>
+            
+            <p class="abstract">Metal‐organic frameworks (MOFs) are compelling anode materials for <mark>lithium</mark>‐ion batteries (LIBs), yet their rigid lattices often hinder ion transport and structural buffering during cycling. Herein, we incorporate alkylimidazole modulators (Ln, n = 3, 4, 8, 11, 12, 17) into the zeolitic imidazolate framework‐8 (ZIF‐8) lattice to impose steric constraints on local Zn‐imidazolate coordination, generating programmable local disorder that endows the framework with improved Li+ accessibility and structural adaptivity. Among this series, L11–30 adopts an optimal structural state marked by modestly el…</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card low" data-journal="Journal of Materials Chemistry A">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">1.4</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#21</div>
+            <div class="card-title"><a href="https://doi.org/10.1039/d6ta09186e" target="_blank" rel="noopener">Confined selenium sites trigger interlayer Se-Li redox on Nb2C MXene</a></div>
+            <div class="card-meta">
+              <span class="jtag">Journal of Materials Chemistry A</span>
+              <span>Renfei Cheng, Xintong Song, Junchao Wang et al.</span>
+              <span>Dec 30, 2026</span>
+              <span><a href="https://doi.org/10.1039/d6ta09186e" target="_blank">10.1039/d6ta09186e</a></span>
+            </div>
+            
+            <p class="abstract">MXene anodes feature metallic conductivity and open layered architectures. However, their practical lithium-storage performance is constrained by low reversible capacity and poor initial <mark>Coulombic efficiency</mark> (ICE). These limitations stem from...</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card low" data-journal="Journal of Materials Chemistry A">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">1.4</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#22</div>
+            <div class="card-title"><a href="https://doi.org/10.1039/d6ta07676a" target="_blank" rel="noopener">Percolating SPAN Networks Suppress Phase Segregation for Enhanced FeS<sub>2</sub> Conversion Reversibility</a></div>
+            <div class="card-meta">
+              <span class="jtag">Journal of Materials Chemistry A</span>
+              <span>Gayea Hyun, Jaejun Lee, Shuangjie Tan et al.</span>
+              <span>Dec 29, 2026</span>
+              <span><a href="https://doi.org/10.1039/d6ta07676a" target="_blank">10.1039/d6ta07676a</a></span>
+            </div>
+            
+            <p class="abstract">Iron disulfide (FeS 2 ) is an attractive low-cost conversion cathode owing to its high theoretical <mark>energy density</mark>. However, severe volume expansion, pulverization, and difficulty in the re-formation of the parent structure...</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card low" data-journal="Angewandte Chemie International Edition">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">0.9</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#23</div>
+            <div class="card-title"><a href="https://onlinelibrary.wiley.com/doi/10.1002/anie-26-24546?af=R" target="_blank" rel="noopener">A Venturi‐Inspired Interface Coupled With Amide Chemistry Enables Ah‐Level Aqueous Zinc‐Iodine Batteries</a></div>
+            <div class="card-meta">
+              <span class="jtag">Angewandte Chemie International Edition</span>
+              <span>Zixuan Yang, 
+Ming Zhang, 
+Pengcheng Wang, 
+Yalan Yao, 
+Siyu Shi, 
+Meifang Wang, 
+Yunhai Zhu, 
+Yingkui Yang</span>
+              <span>Dec 29, 2026</span>
+              <span><a href="https://doi.org/10.1002/anie-26-24546" target="_blank">10.1002/anie-26-24546</a></span>
+            </div>
+            
+            <p class="abstract">Aqueous zinc‐iodine (Zn||I2) batteries are promising for safe and low‐cost energy storage, while their practical deployment is hindered by Zn <mark>dendrite</mark> growth, water‐involved side reactions, and polyiodide‐induced corrosion. Herein, a Venturi‐inspired colloidal crystal layer is constructed on the Zn surface using amide‐functionalized polystyrene microspheres, forming three‐dimensional interstitial channels that integrate periodically tapered geometries with an amide‐regulated microenvironment. These Venturi‐like channels promote rapid and homogeneous Zn2+ transport, enabling uniform Zn depositi…</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card low" data-journal="Angewandte Chemie International Edition">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">0.7</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#24</div>
+            <div class="card-title"><a href="https://onlinelibrary.wiley.com/doi/10.1002/anie.2466347?af=R" target="_blank" rel="noopener">Coupled Self‐Alkalization and Chelation Chemistry Enables Highly Reversible Zn Anodes and Rechargeable Alkaline Zn–I2 Batteries</a></div>
+            <div class="card-meta">
+              <span class="jtag">Angewandte Chemie International Edition</span>
+              <span>Mengyao Shi, 
+Min Cheng, 
+Yuzhu Wang, 
+Tianjiang Sun, 
+Hui Ying Yang, 
+Zhanliang Tao</span>
+              <span>Dec 21, 2026</span>
+              <span><a href="https://doi.org/10.1002/anie.2466347" target="_blank">10.1002/anie.2466347</a></span>
+            </div>
+            
+            <p class="abstract">The practical development of alkaline rechargeable zinc‐based batteries (ARZBs) is fundamentally limited by the intrinsic trade‐off among redox potential, high Zn2+ concentration, and Zn anode stability. Herein, we report a synergistic “self‐alkalization + chelation chemistry” electrolyte using ethylenediamine (EN) as a multifunctional co‐solvent. Acting simultaneously as an organic base and a Zn2+ chelating ligand, EN enables in situ OH− generation while forming soluble five‐membered Zn chelates, thereby reconstructing Zn dissolution chemistry in alkaline media. The resulting electrolyte achi…</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card low" data-journal="Angewandte Chemie International Edition">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">0.7</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#25</div>
+            <div class="card-title"><a href="https://onlinelibrary.wiley.com/doi/10.1002/anie.8063015?af=R" target="_blank" rel="noopener">One‐Step Conversion of Thermoplastic Elastomers into Ionic Ordered Mesoporous Polymers via Interface‐Directed Chain Scission: A Plastic Upcycling Strategy for Atmospheric Water Harvesting</a></div>
+            <div class="card-meta">
+              <span class="jtag">Angewandte Chemie International Edition</span>
+              <span>Anthony Griffin, 
+Isaac Bauer, 
+Zoe Gunter, 
+David Delatte, 
+James W. Rawlins, 
+Zhe Qiang</span>
+              <span>Dec 21, 2026</span>
+              <span><a href="https://doi.org/10.1002/anie.8063015" target="_blank">10.1002/anie.8063015</a></span>
+            </div>
+            
+            <p class="abstract">As a cornerstone of the circular materials economy, chemical recycling typically breaks commodity plastics down into small molecular building blocks. While this strategy is reasonable for most plastics, styrenic thermoplastic elastomers (TPEs) can be a notable exception. These materials can intrinsically self‐assemble into ordered nanostructures, yet most upcycling methods discard this morphological asset, leaving TPEs a compelling but underexploited feedstock for high‐value applications. Here, we report a one‐step approach that upcycles TPEs into ionic ordered mesoporous polymers (OMPs) in th…</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card low" data-journal="Small">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">0.7</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#26</div>
+            <div class="card-title"><a href="https://onlinelibrary.wiley.com/doi/10.1002/smll.202511830?af=R" target="_blank" rel="noopener">Restricting Li+ Migration via Mixed Hole Transporting Materials Strategy for Stable tBP‐Free Perovskite Solar Cells</a></div>
+            <div class="card-meta">
+              <span class="jtag">Small</span>
+              <span>Huayu Bao, 
+Cancan Gu, 
+Dewang Li, 
+Shirong Wang, 
+Guohui Yin</span>
+              <span>Dec 24, 2026</span>
+              <span><a href="https://doi.org/10.1002/smll.202511830" target="_blank">10.1002/smll.202511830</a></span>
+            </div>
+            
+            <p class="abstract"><mark>Lithium</mark> bis(trifluoromethanesulfonyl)imide (Li‐TFSI) and 4‐tert‐butylpyridine (tBP) are critical dopants in hole transporting materials (HTMs) for achieving highly efficient n–i–p perovskite solar cells (PSCs). However, the migration of Li+ and the volatility of tBP seriously affect the long‐term stability of PSCs. In this work, a facile strategy is proposed by mixing a developed terpyridine‐based HTM (TPy‐CzDPA, simultaneously serving as a tBP alternative) and Li‐TFSI into spiro‐OMeTAD. Owing to the multidentate structure and strong electrostatic potential of the terpyridine unit, TPy‐CzDPA f…</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card low" data-journal="Small">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">0.7</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#27</div>
+            <div class="card-title"><a href="https://onlinelibrary.wiley.com/doi/10.1002/smll.76325?af=R" target="_blank" rel="noopener">Reconfiguring Zn‐Mn Battery via Controlled Water Nanoconfinement Within Zn‐Absence Electrolyte</a></div>
+            <div class="card-meta">
+              <span class="jtag">Small</span>
+              <span>Weidong He, 
+Huize Zhang, 
+Yefei Chen, 
+Zhiyuan Jiang, 
+Xiaobin Liao, 
+Kangning Zhao, 
+Zedong Lin, 
+Huaping Zhao, 
+Yong Lei, 
+Zizheng Ai, 
+Yongzhong Wu, 
+Xiaopeng Hao</span>
+              <span>Dec 20, 2026</span>
+              <span><a href="https://doi.org/10.1002/smll.76325" target="_blank">10.1002/smll.76325</a></span>
+            </div>
+            
+            <p class="abstract">Zn‐Mn batteries are appealing candidates for next‐generation stationary storage applications. Mainstream electrolytes use Zn2+ ions as major charge carrier while the operating mechanism of Mn‐based cathode has been argued to be mostly dominated by proton intercalation/de‐intercalation and MnO2/Mn2+ dissolution/deposition, which means that the Zn2+ ions may not be essential in electrolyte composition. Herein, we demonstrate a new Zn‐Mn battery chemistry with Zn‐absence electrolyte (NH4Ac hybrid electrolyte). The use of Zn‐absence electrolyte greatly changes the charge storage mechanism of both …</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card low" data-journal="Advanced Functional Materials">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">0.7</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#28</div>
+            <div class="card-title"><a href="https://advanced.onlinelibrary.wiley.com/doi/10.1002/adfm.79578?af=R" target="_blank" rel="noopener">Ion‐Induced Symmetry Breaking in 2D FePS3 Enables Rational‐Polarized Sulfur Sites for Accelerated Li‐O2 Batteries Kinetics</a></div>
+            <div class="card-meta">
+              <span class="jtag">Advanced Functional Materials</span>
+              <span>Wei Xiong, 
+Peiyuan Su, 
+Haotian Duan, 
+Xingzi Zheng, 
+Jianing Yue, 
+Qingyu Kong, 
+Jingshen Xu, 
+Wenkai Zhang, 
+Cheng Zhang, 
+Fan Bai, 
+Mengwei Yuan</span>
+              <span>Dec 19, 2026</span>
+              <span><a href="https://doi.org/10.1002/adfm.79578" target="_blank">10.1002/adfm.79578</a></span>
+            </div>
+            
+            <p class="abstract">Condensed materials featuring strongly polarized sulfur sites are widely explored for electrochemically driven oxygen catalysis. However, excessive polarization often leads to overly strong adsorption of reaction intermediates and consequent site passivation. Herein, an ion‐exchange strategy is developed to construct Li+‐doped FePS3 with rationally regulated sulfur polarization. Compared with pristine FePS3, Li+‐doped FePS3 exhibits a moderately shifted S p‐band center, thereby optimizing the adsorption of LiO2 and Li2O2 intermediates. When employed as an electrocatalyst for Li‐O2 batteries, L…</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card low" data-journal="Advanced Functional Materials">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">0.7</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#29</div>
+            <div class="card-title"><a href="https://advanced.onlinelibrary.wiley.com/doi/10.1002/adfm.79648?af=R" target="_blank" rel="noopener">A Photo‐Assisted Calcium−Oxygen Battery Based on Dipole Heterogeneity Regulation</a></div>
+            <div class="card-meta">
+              <span class="jtag">Advanced Functional Materials</span>
+              <span>Wei Xie, 
+Yue Wang, 
+Li‐Na Song, 
+Xiao‐Xue Wang, 
+Ji‐Jing Xu</span>
+              <span>Dec 19, 2026</span>
+              <span><a href="https://doi.org/10.1002/adfm.79648" target="_blank">10.1002/adfm.79648</a></span>
+            </div>
+            
+            <p class="abstract">Calcium–oxygen (Ca–O2) batteries represent an attractive energy‐storage technology that offers the potential for high <mark>energy density</mark> through reversible CaO2/O2 chemistry. However, practical Ca−O2 batteries are largely limited by the formation of an inert discharge product and intrinsically sluggish reaction kinetics, which lead to large polarization. Here, we report a rechargeable Ca–O2 battery with an ultralow <mark>overpotential</mark> of 1.11 V via a photo‐assisted strategy based on dipole heterogeneity regulation. Dynamic light‐driven charge transport within the cell establishes favorable oxygen diffus…</p>
+            
+          </div>
+        </div>
+      </article>
+      
+      
+      
+      <article class="card low" data-journal="Advanced Science">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">0.7</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#30</div>
+            <div class="card-title"><a href="https://advanced.onlinelibrary.wiley.com/doi/10.1002/advs.78196?af=R" target="_blank" rel="noopener">Interfacial Salt Redistribution Enables Rapid Atmospheric Water Harvesting in a Biomimetic Multi‐Layer Hygroscopic Membrane</a></div>
+            <div class="card-meta">
+              <span class="jtag">Advanced Science</span>
+              <span>Fu‐Yao Zhong, 
+Chao‐Yang Guo, 
+Zai‐Dong Shao, 
+Lu‐Bing Zhong, 
+George Zheng Chen, 
+Yaoyao Zheng, 
+John L. Zhou, 
+Yu‐Ming Zheng, 
+Jun He</span>
+              <span>Dec 23, 2026</span>
+              <span><a href="https://doi.org/10.1002/advs.78196" target="_blank">10.1002/advs.78196</a></span>
+            </div>
+            
+            <p class="abstract">Sorption‐based atmospheric water harvesting (SAWH) offers a promising route for decentralized freshwater production, but practical water output is often limited by slow sorption kinetics in salt‐loaded hydrogel sorbents. Here, a biomimetic multi‐layer heterogeneous hygroscopic (MHH) membrane is developed to decouple vapor capture from bulk liquid storage. Inspired by the salt‐management strategy of Avicennia marina leaves, the membrane integrates an air‐accessible nanofiber interface with a brush‐like hydrogel reservoir. During drying, <mark>lithium</mark> chloride (LiCl) becomes enriched within the nanofi…</p>
+            
+          </div>
+        </div>
+      </article>
+      
+    </div>
+    
+  </main>
+
+  <aside class="sidebar">
+    <div class="sidebar-card" id="pastReportsCard" style="display:none; margin-bottom: 1rem;">
+      <div class="sidebar-title">
+        <span>Navigation</span>
+      </div>
+      <a href="../index.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+        <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+          <span style="color:#4f46e5;font-weight:700;pointer-events:none;">🏠</span>
+          <span style="color:#374151; pointer-events: none; font-weight: 600;">Home (Latest)</span>
+        </div>
+      </a>
+      <div id="dynamic-reports-list" style="max-height: 45vh; overflow-y: auto; padding-right: 0.2rem;"></div>
+    </div>
+
+    
+    <div class="sidebar-card" style="margin-bottom: 1rem;">
+      <div class="sidebar-title">
+        <span>Weekly 10-Point Reports</span>
+      </div>
+      <div style="max-height: 25vh; overflow-y: auto; padding-right: 0.2rem;">
+        
+        <a href="./weekly-2026-12-27.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-12-27</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-12-20.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-12-20</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-12-13.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-12-13</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-12-06.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-12-06</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-11-29.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-11-29</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-11-22.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-11-22</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-11-15.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-11-15</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-11-08.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-11-08</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-11-01.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-11-01</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-10-25.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-10-25</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-10-18.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-10-18</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-10-11.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-10-11</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-10-04.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-10-04</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-09-27.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-09-27</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-09-20.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-09-20</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-09-13.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-09-13</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-09-06.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-09-06</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-08-30.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-08-30</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-08-23.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-08-23</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-08-16.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-08-16</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-08-09.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-08-09</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-08-02.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-08-02</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-07-26.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-07-26</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-07-19.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-07-19</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-07-12.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-07-12</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-07-05.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-07-05</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-06-28.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-06-28</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-06-21.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-06-21</span>
+          </div>
+        </a>
+        
+        <a href="./weekly-2026-06-14.html" style="text-decoration:none; display: block; margin-bottom: 0.5rem;">
+          <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+            <span style="color:#f59e0b;font-weight:700;pointer-events:none;">⭐</span>
+            <span style="color:#374151; pointer-events: none; font-weight: 600;">2026-06-14</span>
+          </div>
+        </a>
+        
+      </div>
+    </div>
+    
+
+    <div class="sidebar-card">
+      <div class="sidebar-title">
+        <span>Papers by journal</span>
+        <span class="clear-filter" id="clearBtn" onclick="filterJournal(null)">Clear</span>
+      </div>
+      <div style="max-height: 45vh; overflow-y: auto; padding-right: 0.2rem;">
+        
+        <div class="sj" onclick="filterJournal('ACS Applied Materials &amp; Interfaces')"><span style="color:#374151" class="j-name">ACS Applied Materials &amp; Interfaces</span><span>2</span></div>
+        
+        <div class="sj" onclick="filterJournal('ACS Energy Letters')"><span style="color:#374151" class="j-name">ACS Energy Letters</span><span>3</span></div>
+        
+        <div class="sj" onclick="filterJournal('ACS Nano')"><span style="color:#374151" class="j-name">ACS Nano</span><span>1</span></div>
+        
+        <div class="sj" onclick="filterJournal('Advanced Energy Materials')"><span style="color:#374151" class="j-name">Advanced Energy Materials</span><span>7</span></div>
+        
+        <div class="sj" onclick="filterJournal('Advanced Functional Materials')"><span style="color:#374151" class="j-name">Advanced Functional Materials</span><span>2</span></div>
+        
+        <div class="sj" onclick="filterJournal('Advanced Materials')"><span style="color:#374151" class="j-name">Advanced Materials</span><span>1</span></div>
+        
+        <div class="sj" onclick="filterJournal('Advanced Science')"><span style="color:#374151" class="j-name">Advanced Science</span><span>1</span></div>
+        
+        <div class="sj" onclick="filterJournal('Angewandte Chemie International Edition')"><span style="color:#374151" class="j-name">Angewandte Chemie International Edition</span><span>5</span></div>
+        
+        <div class="sj" onclick="filterJournal('Energy &amp; Environmental Science')"><span style="color:#374151" class="j-name">Energy &amp; Environmental Science</span><span>1</span></div>
+        
+        <div class="sj" onclick="filterJournal('Journal of Energy Chemistry')"><span style="color:#374151" class="j-name">Journal of Energy Chemistry</span><span>1</span></div>
+        
+        <div class="sj" onclick="filterJournal('Journal of Materials Chemistry A')"><span style="color:#374151" class="j-name">Journal of Materials Chemistry A</span><span>2</span></div>
+        
+        <div class="sj" onclick="filterJournal('Journal of Power Sources')"><span style="color:#374151" class="j-name">Journal of Power Sources</span><span>1</span></div>
+        
+        <div class="sj" onclick="filterJournal('Nature Materials')"><span style="color:#374151" class="j-name">Nature Materials</span><span>1</span></div>
+        
+        <div class="sj" onclick="filterJournal('Small')"><span style="color:#374151" class="j-name">Small</span><span>2</span></div>
+        
+      </div>
+    </div>
+  </aside>
+</div>
+
+<footer>Generated by Battery Paper Report Agent on 2026-12-30 14:34</footer>
+
+<script>
+function filterJournal(journal) {
+  const cards = document.querySelectorAll('.card');
+  const clearBtn = document.getElementById('clearBtn');
+  const listTitle = document.getElementById('listTitle');
+  
+  cards.forEach(card => {
+    if (!journal || card.dataset.journal === journal) {
+      card.style.display = 'block';
+    } else {
+      card.style.display = 'none';
+    }
+  });
+
+  if (journal) {
+    clearBtn.style.display = 'block';
+    if(listTitle) listTitle.innerHTML = `Showing papers from <b style="color:#4f46e5">${journal}</b>`;
+  } else {
+    clearBtn.style.display = 'none';
+    if(listTitle) listTitle.textContent = 'All Papers — Ranked by Relevance';
+  }
+}
+</script>
+
+<script src="sidebar.js"></script>
+<script>
+  const listContainer = document.getElementById('dynamic-reports-list');
+  const pastReportsCard = document.getElementById('pastReportsCard');
+  if (typeof ALL_REPORTS !== 'undefined' && listContainer) {
+    if (ALL_REPORTS.length > 0) pastReportsCard.style.display = 'block';
+    for (const pr of ALL_REPORTS) {
+      if (pr === '2026-12-30') continue;
+      const a = document.createElement('a');
+      a.style.cssText = "text-decoration:none; display: block;";
+      a.href = "" + pr + ".html";
+      a.innerHTML = `
+        <div class="sj" style="justify-content: flex-start; gap: 0.5rem;">
+          <span style="color:#4f46e5;font-weight:700;pointer-events:none;">🗓</span>
+          <span style="color:#374151; pointer-events: none; font-weight: 600;">${pr}</span>
+        </div>
+      `;
+      listContainer.appendChild(a);
+    }
+  }
+
+  // --- Global Search Logic ---
+  let searchTimeout = null;
+  let originalListHtml = '';
+  let originalTitleHtml = '';
+  
+  // Wait for DOM
+  document.addEventListener('DOMContentLoaded', () => {
+    const listEl = document.querySelector('.list');
+    const titleEl = document.getElementById('listTitle');
+    if(listEl) originalListHtml = listEl.innerHTML;
+    if(titleEl) originalTitleHtml = titleEl.innerHTML;
+  });
+  
+  async function debounceSearch(query) {
+    clearTimeout(searchTimeout);
+    const loader = document.getElementById('searchLoader');
+    if (query.trim().length < 2) {
+      loader.style.display = 'none';
+      if(document.getElementById('emptyState')) document.getElementById('emptyState').style.display = 'block';
+      const listEl = document.querySelector('.list');
+      const titleEl = document.getElementById('listTitle');
+      if(listEl) listEl.innerHTML = originalListHtml;
+      if(titleEl && !document.getElementById('emptyState')) titleEl.innerHTML = originalTitleHtml;
+      if(titleEl && document.getElementById('emptyState')) titleEl.style.display = 'none';
+      if(document.getElementById('headerPills')) document.getElementById('headerPills').style.display = 'flex';
+      return;
+    }
+    loader.style.display = 'block';
+    searchTimeout = setTimeout(() => performSearch(query.trim().toLowerCase()), 500);
+  }
+
+  async function performSearch(query) {
+    if (typeof ALL_REPORTS === 'undefined') {
+      document.getElementById('searchLoader').style.display = 'none';
+      return;
+    }
+    const basePath = './';
+    
+    try {
+      let allPapers = [];
+      const res = await fetch(basePath + 'search_index.json').catch(() => null);
+      if (res && res.ok) {
+        allPapers = await res.json();
+      }
+      
+      const matched = allPapers.filter(p => {
+        if (p.title && p.title.toLowerCase().includes(query)) return true;
+        if (p.abstract_snippet && p.abstract_snippet.toLowerCase().includes(query)) return true;
+        if (p.authors && p.authors.some(a => a.toLowerCase().includes(query))) return true;
+        if (p.journal && p.journal.toLowerCase().includes(query)) return true;
+        return false;
+      });
+
+      // Deduplicate by URL
+      const uniqueMatched = [];
+      const seenUrls = new Set();
+      for(const p of matched) {
+        if(!seenUrls.has(p.url)) {
+          seenUrls.add(p.url);
+          uniqueMatched.push(p);
+        }
+      }
+
+      uniqueMatched.sort((a, b) => b.score - a.score);
+      renderSearchResults(uniqueMatched, query);
+    } catch(e) {
+      console.error(e);
+    }
+    document.getElementById('searchLoader').style.display = 'none';
+  }
+
+  function renderSearchResults(papers, query) {
+    if(document.getElementById('emptyState')) document.getElementById('emptyState').style.display = 'none';
+    if(document.getElementById('headerPills')) document.getElementById('headerPills').style.display = 'none';
+    
+    const titleEl = document.getElementById('listTitle');
+    if(titleEl) {
+      titleEl.style.display = 'flex';
+      titleEl.innerHTML = `Search Results for "<b style="color:#4f46e5">${query}</b>" (${papers.length} found)`;
+    }
+    
+    const list = document.querySelector('.list');
+    if(!list) return;
+
+    if (papers.length === 0) {
+      list.innerHTML = `<div class="empty" style="padding: 3rem 1rem;">No papers found matching "${query}".</div>`;
+      return;
+    }
+    
+    let html = '';
+    papers.forEach((p, idx) => {
+      const tier = p.score >= 7 ? 'high' : (p.score >= 3 ? 'medium' : 'low');
+      const authors = p.authors ? (p.authors.length > 3 ? p.authors.slice(0,3).join(", ") + " et al." : p.authors.join(", ")) : "";
+      
+      html += `
+      <article class="card ${tier}">
+        <div class="card-top">
+          <div class="score-badge">
+            <span class="v">${(p.score || 0).toFixed(1)}</span>
+            <span class="l">score</span>
+          </div>
+          <div class="card-body">
+            <div class="rank">#${idx + 1}</div>
+            <div class="card-title"><a href="${p.url}" target="_blank" rel="noopener">${p.title}</a></div>
+            <div class="card-meta">
+              <span class="jtag">${p.journal}</span>
+              ${p.report_date ? `<span style="color:#4f46e5;font-weight:600;">Report: ${p.report_date}</span>` : ''}
+              ${authors ? `<span>${authors}</span>` : ''}
+              ${p.published ? `<span>${typeof p.published === 'string' ? p.published.substring(0,10) : ''}</span>` : ''}
+              ${p.doi ? `<span><a href="https://doi.org/${p.doi}" target="_blank">${p.doi}</a></span>` : ''}
+            </div>
+          </div>
+        </div>
+      </article>`;
+    });
+    list.innerHTML = html;
+  }
+</script>
+
+</body>
+</html>
